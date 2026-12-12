@@ -4,8 +4,8 @@
 //! `docker-build` feature, so consumers can reference a stable path that survives `cargo clean`.
 //! Alongside the ELF, two plain-text files are derived from the guest's vk:
 //!
-//! - `<crate>/generated/moho-predicate.txt` holds the SP1 Groth16 [`PredicateKey`] in its
-//!   `Display` form, `Sp1Groth16:<hex>`. The bridge uses it as the trust anchor for Moho proofs.
+//! - `<crate>/generated/moho-predicate.txt` holds the SP1 compressed [`PredicateKey`] in its
+//!   `Display` form, `Sp1Compressed:<hex>`. The bridge uses it as the trust anchor for Moho proofs.
 //! - `<crate>/generated/moho-vkey-hash.txt` holds SP1's program vkey hash as `0x<hex>`. It is the
 //!   same value `cargo prove vkey` prints, so anyone can check it against the ELF.
 //!
@@ -35,9 +35,7 @@ use sp1_sdk::{
     HashableKey, ProvingKey, SP1VerifyingKey,
     blocking::{Prover, ProverClient},
 };
-use sp1_verifier::{GROTH16_VK_BYTES, VK_ROOT_BYTES};
 use strata_predicate::{PredicateKey, PredicateTypeId};
-use zkaleido_sp1_groth16_verifier::SP1Groth16Verifier;
 
 const GENERATED_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/generated");
 
@@ -91,7 +89,7 @@ fn build_guest(guest_dir: &str, elf_name: &str) {
     build_program_with_args(guest_dir, build_args);
 }
 
-/// Derives the guest's vk from the freshly built ELF and writes the `Sp1Groth16:<hex>` predicate
+/// Derives the guest's vk from the freshly built ELF and writes the `Sp1Compressed:<hex>` predicate
 /// and the `0x<hex>` program vkey hash to `<GENERATED_DIR>`.
 fn emit_vkey(elf_name: &str, predicate_name: &str, vkey_hash_name: &str) {
     let elf_path = Path::new(GENERATED_DIR).join(elf_name);
@@ -99,7 +97,7 @@ fn emit_vkey(elf_name: &str, predicate_name: &str, vkey_hash_name: &str) {
         .unwrap_or_else(|e| panic!("read built ELF {}: {e}", elf_path.display()));
 
     let vk = program_vkey(&elf);
-    let predicate_key = sp1_groth16_predicate_key(vk.bytes32_raw());
+    let predicate_key = sp1_compressed_predicate_key(&vk);
 
     write_generated(predicate_name, &predicate_key.to_string());
     write_generated(vkey_hash_name, &vk.bytes32());
@@ -120,12 +118,11 @@ fn write_generated(name: &str, contents: &str) {
     println!("cargo:warning=wrote {}", path.display());
 }
 
-fn sp1_groth16_predicate_key(vkey_hash: [u8; 32]) -> PredicateKey {
-    let verifier = SP1Groth16Verifier::load(&GROTH16_VK_BYTES, vkey_hash, *VK_ROOT_BYTES, true)
-        .unwrap_or_else(|e| panic!("load SP1 Groth16 verifier: {e}"));
-    let condition_bytes = verifier.to_uncompressed_bytes();
-    PredicateKey::try_new(PredicateTypeId::Sp1Groth16, condition_bytes)
-        .expect("SP1 verifier key must be within the predicate condition limit")
+/// The `Sp1Compressed` predicate for `vk`: its `hash_u32` digest, each word little endian.
+fn sp1_compressed_predicate_key(vk: &SP1VerifyingKey) -> PredicateKey {
+    let condition: Vec<u8> = vk.hash_u32().iter().flat_map(|w| w.to_le_bytes()).collect();
+    PredicateKey::try_new(PredicateTypeId::Sp1Compressed, condition)
+        .expect("a 32-byte vk digest is within the predicate condition limit")
 }
 
 #[cfg(target_os = "macos")]

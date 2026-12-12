@@ -2160,9 +2160,7 @@ version = "0.1.0"
 dependencies = [
  "sp1-build",
  "sp1-sdk",
- "sp1-verifier",
  "strata-predicate",
- "zkaleido-sp1-groth16-verifier",
 ]
 
 [[package]]
@@ -4821,10 +4819,11 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "strata-predicate"
 version = "0.6.0"
-source = "git+https://github.com/alpenlabs/strata-common?tag=v0.6.0#80bf497552e631886aaa3f9c3326c4098266a975"
+source = "git+https://github.com/alpenlabs//strata-common?branch=feat%2Fproof-migrate#59f097e0530b9a0f1f61beec2c0cf15e83361071"
 dependencies = [
  "hex",
  "k256 0.14.0",
+ "sha2 0.10.9",
  "signature 3.0.0",
  "ssz",
  "ssz_codegen",
@@ -6110,7 +6109,6 @@ version = "0.1.0"
 source = "git+https://github.com/alpenlabs/zkaleido?tag=v0.6.0#77488007e83fa5b511627b1733be8ea2bd5928b6"
 dependencies = [
  "blake3",
- "borsh",
  "hex",
  "serde",
  "sha2 0.11.1",

@@ -14,5 +14,5 @@ pub mod test_utils;
 pub use errors::MohoError;
 pub use io::{MohoRecursiveInput, MohoRecursiveOutput};
 #[cfg(not(target_os = "zkvm"))]
-pub use program::MohoRecursiveProgram;
+pub use program::{MohoProgramInput, MohoRecursiveProgram};
 pub use statements::{process_recursive_moho_proof, verify_and_chain};

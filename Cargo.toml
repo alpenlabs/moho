@@ -63,3 +63,7 @@ lto = true        # Enable Link Time Optimization
 codegen-units = 1 # Reduced to increase optimizations
 panic = "abort"   # Abort on panic
 strip = "symbols" # Strip symbols from binary
+
+# strata-predicate with the Sp1Compressed predicate type, until it is released.
+[patch."https://github.com/alpenlabs/strata-common"]
+strata-predicate = { git = "https://github.com/alpenlabs//strata-common", branch = "feat/proof-migrate" }

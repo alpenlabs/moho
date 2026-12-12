@@ -1493,6 +1493,7 @@ dependencies = [
  "libm",
  "rand 0.8.6",
  "sha2 0.10.9",
+ "slop-algebra",
  "sp1-lib",
  "sp1-primitives",
 ]
@@ -1605,10 +1606,11 @@ dependencies = [
 [[package]]
 name = "strata-predicate"
 version = "0.6.0"
-source = "git+https://github.com/alpenlabs/strata-common?tag=v0.6.0#80bf497552e631886aaa3f9c3326c4098266a975"
+source = "git+https://github.com/alpenlabs//strata-common?branch=feat%2Fproof-migrate#59f097e0530b9a0f1f61beec2c0cf15e83361071"
 dependencies = [
  "hex",
  "k256",
+ "sha2 0.10.9",
  "signature",
  "ssz",
  "ssz_codegen",
@@ -1973,6 +1975,7 @@ dependencies = [
  "bincode",
  "cfg-if",
  "serde",
+ "sha2 0.11.0",
  "sp1-zkvm",
  "zkaleido",
 ]
