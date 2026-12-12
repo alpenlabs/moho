@@ -36,13 +36,14 @@ All files land in `generated/`. It is gitignored.
 | File                 | Contents                                                        |
 |----------------------|-----------------------------------------------------------------|
 | `moho.elf`           | The compiled guest program.                                     |
-| `moho-predicate.txt` | The SP1 Groth16 predicate, as `Sp1Groth16:<hex>`.               |
+| `moho-predicate.txt` | The SP1 compressed proof predicate, as `Sp1Compressed:<hex>`.   |
 | `moho-vkey-hash.txt` | SP1's program vkey hash, as `0x<hex>`.                          |
 
 The predicate is the trust anchor for Moho proofs. Consumers such as the bridge
-read it with `PredicateKey::from_str`. The vkey hash is inside the predicate,
-but you can't read it without decoding the verifier bytes, so it gets its own
-file. It is the same value `cargo prove vkey` prints for the ELF.
+read it with `PredicateKey::from_str`. Its hex part is the verifying-key digest
+as eight little-endian `u32` words (`hash_u32`). The vkey hash file holds the
+same key in SP1's `bytes32` form, the value `cargo prove vkey` prints for the
+ELF.
 
 The two text files have no trailing newline. Consumers pass the file contents
 straight to `from_str`, which rejects a newline. Don't edit them by hand.

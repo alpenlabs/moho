@@ -30,8 +30,8 @@ plug it into the proof runtime implementation within the proof program.
 
 The recursive Moho proof itself lives in `crates/recursive-proof`. The SP1 guest
 that runs it is in `guest-builder/sp1`. The build produces the guest ELF and the
-SP1 Groth16 predicate, which consumers such as the bridge use as the trust
-anchor for Moho proofs. Each release tag attaches these files to its GitHub
+SP1 compressed proof predicate, which consumers such as the bridge use as the
+trust anchor for Moho proofs. Each release tag attaches these files to its GitHub
 release, so downstream repos can use them without building the guest. See
 [`guest-builder/sp1/README.md`](guest-builder/sp1/README.md) for the
 prerequisites, how to build the files, and how to check a release.
