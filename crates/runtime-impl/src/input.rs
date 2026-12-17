@@ -20,10 +20,12 @@ pub struct RuntimeInput {
     /// SSZ-encoded inner state (`P::State`). The runtime verifies that its
     /// commitment matches `moho_pre_state.inner_state` before processing the
     /// transition.
+    #[ssz(with = "bytes_ssz")]
     inner_pre_state: Vec<u8>,
 
     /// SSZ-encoded step input (`P::StepInput`) that drives the state
     /// transition.
+    #[ssz(with = "bytes_ssz")]
     input_payload: Vec<u8>,
 }
 
@@ -58,5 +60,44 @@ impl RuntimeInput {
     /// Consumes self and returns the Moho pre-state.
     pub fn into_pre_state(self) -> MohoState {
         self.moho_pre_state
+    }
+}
+
+#[expect(unreachable_pub, reason = "used by ssz_derive field adapters")]
+mod bytes_ssz {
+    pub mod encode {
+        use ssz::Encode;
+
+        pub fn is_ssz_fixed_len() -> bool {
+            <Vec<u8> as Encode>::is_ssz_fixed_len()
+        }
+
+        pub fn ssz_fixed_len() -> usize {
+            <Vec<u8> as Encode>::ssz_fixed_len()
+        }
+
+        pub fn ssz_bytes_len(value: &Vec<u8>) -> usize {
+            value.ssz_bytes_len()
+        }
+
+        pub fn ssz_append(value: &Vec<u8>, buf: &mut Vec<u8>) {
+            value.ssz_append(buf);
+        }
+    }
+
+    pub mod decode {
+        use ssz::{Decode, DecodeError};
+
+        pub fn is_ssz_fixed_len() -> bool {
+            <Vec<u8> as Decode>::is_ssz_fixed_len()
+        }
+
+        pub fn ssz_fixed_len() -> usize {
+            <Vec<u8> as Decode>::ssz_fixed_len()
+        }
+
+        pub fn from_ssz_bytes(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
+            Ok(bytes.to_vec())
+        }
     }
 }
