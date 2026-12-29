@@ -12,5 +12,5 @@
 mod input;
 mod runtime;
 
-pub use input::RuntimeInput;
+pub use input::{RuntimeInput, RuntimeInputRef};
 pub use runtime::compute_moho_attestation;

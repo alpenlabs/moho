@@ -10,7 +10,7 @@ pub trait MohoProgram {
     type State: Decode + Encode;
 
     /// Private input to process the next state.
-    type StepInput: Decode + Encode;
+    type StepInput: Decode;
 
     /// The specification type that defines program behavior and configuration.
     type Spec;
