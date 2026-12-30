@@ -7,7 +7,7 @@
 //! parameter required by the recursive proof.
 use moho_runtime_interface::MohoProgram;
 use moho_types::{MohoState, StateRefAttestation, StepMohoAttestation};
-use ssz::Decode;
+use ssz::{Decode, view::DecodeView};
 
 use crate::RuntimeInputRef;
 
@@ -36,7 +36,7 @@ pub fn compute_moho_attestation<P: MohoProgram>(
 ) -> StepMohoAttestation {
     let inner_pre_state =
         P::State::from_ssz_bytes(input.inner_pre_state()).expect("runtime: deserialize pre state");
-    let inner_input = deserialize_ssz::<P::StepInput>(input.input_payload())
+    let inner_input = <P::StepInput<'_> as DecodeView<'_>>::from_ssz_bytes(input.input_payload())
         .expect("runtime: deserialize inner input");
 
     // Verify that the provided inner pre-state is consistent with the Moho pre-state
@@ -98,11 +98,6 @@ pub fn compute_moho_attestation<P: MohoProgram>(
     StepMohoAttestation::new(pre_state_attestation, post_state_attestation)
 }
 
-/// Deserializes an SSZ-encoded value from a byte slice.
-fn deserialize_ssz<T: Decode>(buf: &[u8]) -> Result<T, ssz::DecodeError> {
-    T::from_ssz_bytes(buf)
-}
-
 #[cfg(test)]
 mod tests {
     use moho_types::{
@@ -123,7 +118,7 @@ mod tests {
 
     impl MohoProgram for TestProgram {
         type State = u64;
-        type StepInput = u64;
+        type StepInput<'a> = u64;
         type Spec = ();
         type StepOutput = (u64, u64);
 
