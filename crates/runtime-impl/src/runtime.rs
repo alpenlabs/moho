@@ -1,21 +1,21 @@
 //! Core logic for computing a [`StepMohoAttestation`] from a single state transition step.
 //!
 //! This module contains [`compute_moho_attestation`], the main entry point for executing
-//! an incremental state transition. It takes a [`RuntimeInput`] (containing the Moho
+//! an incremental state transition. It takes a [`RuntimeInputRef`] (containing the Moho
 //! pre-state and SSZ-encoded inner state/input), runs the
 //! [`MohoProgram`] transition logic, and returns a [`StepMohoAttestation`] — the public
 //! parameter required by the recursive proof.
 use moho_runtime_interface::MohoProgram;
 use moho_types::{MohoState, StateRefAttestation, StepMohoAttestation};
-use ssz::Decode;
+use ssz::{Decode, view::DecodeView};
 
-use crate::RuntimeInput;
+use crate::RuntimeInputRef;
 
 /// Computes a [`StepMohoAttestation`] for a single incremental state transition.
 ///
 /// This is the main entry point for the Moho proof runtime. It:
 ///
-/// 1. Deserializes the inner pre-state and step input from the [`RuntimeInput`].
+/// 1. Deserializes the inner pre-state and step input from the [`RuntimeInputRef`].
 /// 2. Verifies that the inner pre-state's commitment matches the one stored in the Moho pre-state
 ///    (ensuring consistency between the two state levels), and validates the Moho pre-state.
 /// 3. Executes the program's state transition via [`MohoProgram::process_transition`].
@@ -31,12 +31,12 @@ use crate::RuntimeInput;
 /// the commitment in the Moho pre-state, or if the pre- or post-transition [`MohoState`] fails
 /// [`MohoState::validate`].
 pub fn compute_moho_attestation<P: MohoProgram>(
-    input: RuntimeInput,
+    input: RuntimeInputRef<'_>,
     spec: &P::Spec,
 ) -> StepMohoAttestation {
     let inner_pre_state =
         P::State::from_ssz_bytes(input.inner_pre_state()).expect("runtime: deserialize pre state");
-    let inner_input = deserialize_ssz::<P::StepInput>(input.input_payload())
+    let inner_input = <P::StepInput<'_> as DecodeView<'_>>::from_ssz_bytes(input.input_payload())
         .expect("runtime: deserialize inner input");
 
     // Verify that the provided inner pre-state is consistent with the Moho pre-state
@@ -98,11 +98,6 @@ pub fn compute_moho_attestation<P: MohoProgram>(
     StepMohoAttestation::new(pre_state_attestation, post_state_attestation)
 }
 
-/// Deserializes an SSZ-encoded value from a byte slice.
-fn deserialize_ssz<T: Decode>(buf: &[u8]) -> Result<T, ssz::DecodeError> {
-    T::from_ssz_bytes(buf)
-}
-
 #[cfg(test)]
 mod tests {
     use moho_types::{
@@ -123,7 +118,7 @@ mod tests {
 
     impl MohoProgram for TestProgram {
         type State = u64;
-        type StepInput = u64;
+        type StepInput<'a> = u64;
         type Spec = ();
         type StepOutput = (u64, u64);
 
@@ -162,17 +157,18 @@ mod tests {
         }
     }
 
-    fn runtime_input(export_state: ExportState, step_input: u64) -> RuntimeInput {
+    fn attest(export_state: ExportState, step_input: u64) -> StepMohoAttestation {
         let pre_state = 0u64;
         let moho_pre_state = MohoState::new(
             TestProgram::compute_state_commitment(&pre_state),
             PredicateKey::always_accept(),
             export_state,
         );
-        RuntimeInput::new(
-            moho_pre_state,
-            pre_state.as_ssz_bytes(),
-            step_input.as_ssz_bytes(),
+        let pre_state = pre_state.as_ssz_bytes();
+        let step_input = step_input.as_ssz_bytes();
+        compute_moho_attestation::<TestProgram>(
+            RuntimeInputRef::new(moho_pre_state, &pre_state, &step_input),
+            &(),
         )
     }
 
@@ -180,22 +176,19 @@ mod tests {
     fn accepts_unique_container_ids() {
         let export =
             ExportState::new(vec![ExportContainer::new(3), ExportContainer::new(4)]).unwrap();
-        compute_moho_attestation::<TestProgram>(runtime_input(export, 0), &());
+        attest(export, 0);
     }
 
     #[test]
     #[should_panic(expected = "runtime: invalid moho pre-state")]
     fn rejects_duplicate_ids_in_pre_state() {
-        compute_moho_attestation::<TestProgram>(
-            runtime_input(export_state_unchecked([3, 3]), 0),
-            &(),
-        );
+        attest(export_state_unchecked([3, 3]), 0);
     }
 
     #[test]
     #[should_panic(expected = "runtime: invalid moho post-state")]
     fn rejects_duplicate_ids_in_post_state() {
         let export = ExportState::new(vec![]).unwrap();
-        compute_moho_attestation::<TestProgram>(runtime_input(export, DUPLICATE_EXPORT), &());
+        attest(export, DUPLICATE_EXPORT);
     }
 }
